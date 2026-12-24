@@ -29,7 +29,7 @@
     overflow: hidden; background: #050d1f; isolation: isolate;
   }
   #scene {
-    position: absolute; inset: 0; width: 100%; height: 100%;
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
     display: block; outline: none; touch-action: none;
     -webkit-user-select: none; user-select: none;
     cursor: default;
@@ -93,7 +93,7 @@
     position: absolute; z-index: 3; pointer-events: none;
     left: var(--console-x, 0px); top: var(--console-y, 0px);
     width: var(--console-w, 300px); height: var(--console-h, 44px);
-    display: grid; grid-template-columns: 1fr 1fr 1.16fr 1.16fr;
+    display: grid; grid-template-columns: 1fr 1fr 1.25fr 1.08fr 1.25fr;
     gap: var(--console-gap, 6px);
     --key-font: var(--key-font-fit, clamp(11.5px, calc(var(--rpx, 180px) * .045), 14px));
     --key-bezel-hi: rgb(255, 228, 169);
@@ -218,7 +218,7 @@
 <body data-theme="warm">
 <main class="stage" id="stage">
   <canvas id="scene" role="img" aria-describedby="hint"
-    aria-label="圣诞水晶球音乐盒：深蓝冬夜中，一座圆形玻璃水晶球稳稳嵌在深色木质底座的香槟金属托环里，球体落在底座台面之上，底座正面刻着「圣诞水晶球音乐盒」，下方嵌着四枚珐琅按键，右侧带一枚上弦钥匙。球内是一座袖珍雪景：戴雪的圣诞树缀着暖灯和彩球，树脚下摆着三只礼物，远处有微亮的小木屋、雪林、群山、明月与流动的极光，雪花在球内缓缓飘落。当前为暖金主题，背景音乐关闭。使用底座上的按键切换暖金与冰蓝灯色，控制音乐与曲目。"></canvas>
+    aria-label="圣诞水晶球音乐盒：深蓝冬夜中，一座圆形玻璃水晶球稳稳嵌在深色木质底座的香槟金属托环里，球体落在底座台面之上，底座正面刻着「圣诞水晶球音乐盒」，下方嵌着五枚珐琅按键，右侧带一枚上弦钥匙。球内是一座袖珍雪景：戴雪的圣诞树缀着暖灯和彩球，树脚下摆着三只礼物，远处有微亮的小木屋、雪林、群山、明月与流动的极光，雪花在球内缓缓飘落。当前为暖金主题，背景音乐关闭。使用底座上的按键切换暖金与冰蓝灯色，控制音乐、曲目与音色。"></canvas>
   <div class="vignette" aria-hidden="true"></div>
 
   <header class="masthead">
@@ -228,13 +228,14 @@
     <p class="shake-hint" aria-hidden="true">轻点球体 · 摇一摇雪</p>
   </header>
 
-  <div class="console" id="console" role="group" aria-label="音乐盒底座上的灯色、音乐与曲目按键">
+  <div class="console" id="console" role="group" aria-label="音乐盒底座上的灯色、音乐、曲目与音色按键">
     <button type="button" class="swatch" data-theme="warm" aria-pressed="true"><span class="dot" aria-hidden="true"></span><span class="key-cap">暖金</span></button>
     <button type="button" class="swatch" data-theme="ice" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="key-cap">冰蓝</span></button>
     <button type="button" class="swatch music" id="musicBtn" aria-pressed="false" aria-label="背景音乐开关"><span class="glyph" aria-hidden="true">♪</span><span class="key-cap" id="musicCap">音乐 关</span></button>
     <button type="button" class="swatch music" id="trackBtn" aria-label="切换曲目"><span class="glyph" aria-hidden="true">♫</span><span class="key-cap" id="trackCap">曲目 1</span></button>
+    <button type="button" class="swatch music" id="timbreBtn" aria-label="切换音色"><span class="glyph" aria-hidden="true">♬</span><span class="key-cap" id="timbreCap">钢琴</span></button>
   </div>
-  <p class="sr-only" id="hint">四枚按键嵌在音乐盒底座正面，可在木座上切换暖金与冰蓝灯色、开关背景音乐并切换曲目。</p>
+  <p class="sr-only" id="hint">五枚按键嵌在音乐盒底座正面，可在木座上切换暖金与冰蓝灯色、开关背景音乐、切换曲目并切换钢琴与八音盒音色。</p>
 </main>
 
 <script>
@@ -334,6 +335,7 @@
   const masthead = document.querySelector('.masthead');
   const consoleEl = document.getElementById('console');
   const musicCap = document.getElementById('musicCap');
+  const timbreCap = document.getElementById('timbreCap');
   const trackCap = document.getElementById('trackCap');
   const dedName = document.getElementById('dedName');
   const dedication = document.getElementById('dedication');
@@ -449,9 +451,9 @@
     st.setProperty('--console-h', c.h.toFixed(2) + 'px');
     st.setProperty('--console-gap', c.gap.toFixed(2) + 'px');
     st.setProperty('--rpx', v.r.toFixed(2) + 'px');
-    // 小屏时按键变窄：按最宽一列（1.16fr）的实际宽度收键帽字号与横向内边距，避免「音乐 关 / 曲目 2」溢出按键
+    // 小屏时按键变窄：按最宽一列（1.25fr）的实际宽度收键帽字号与横向内边距，避免「音乐 关 / 曲目 2 / 八音盒」溢出按键
     const padX = clamp(v.r * .015, 1, 2);
-    const colW = (c.w - 3 * c.gap) / 4.32 * 1.16;
+    const colW = (c.w - 4 * c.gap) / 5.58 * 1.25;
     const baseFont = clamp(v.r * .045, 11.5, 14);
     const fitFont = (colW - 2 * padX - 3) / 3.7;
     st.setProperty('--swatch-pad-x', padX.toFixed(2) + 'px');
@@ -461,7 +463,7 @@
   // ---------- 4. 响应式构图 ----------
   /**
    * 摆件在视口中完整居中（竖屏）或略偏右与左侧标题错开（横屏）。
-   * 底座正面要容纳四枚真实按钮：高度 = 2.424r + 按键高度；按键触控高度至少 44px。
+   * 底座正面要容纳五枚真实按钮：高度 = 2.424r + 按键高度；按键触控高度至少 44px。
    * 球内使用独立的 2.16r 局部坐标系，玻璃裁切圆比它小一圈，留出旋转视差余量。
    */
   const BASE_DEPTH = 1.424;
@@ -748,7 +750,7 @@
     }
   }
 
-  function paintForest(g, L, drift) {
+  function paintForest(g, L) {
     const { W: w, H: h, horizon } = L;
     // 远排：绵延的蓝灰林线
     {
@@ -1028,7 +1030,7 @@
     g.fillStyle = mist;
     g.fillRect(0, horizon - h * 0.035, w, h * 0.085);
 
-    paintForest(g, L, drift);
+    paintForest(g, L);
     paintCabin(g, L);
 
     // --- 第一道雪坡
@@ -1854,6 +1856,51 @@
     return c;
   }
 
+  /** 树灯光晕精灵：与原逐盏径向渐变的 alpha 衰减一致（0.70a / 0.34a / 0.095a），每帧只贴图 */
+  function makeLampHaloSprite(rgb) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    gr.addColorStop(0.00, rgba(rgb, 1));
+    gr.addColorStop(0.20, rgba(rgb, 0.34 / 0.70));
+    gr.addColorStop(0.52, rgba(rgb, 0.095 / 0.70));
+    gr.addColorStop(1.00, rgba(rgb, 0));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 96, 96);
+    return c;
+  }
+
+  /** 灯芯精灵：偏心双圆径向渐变（内圆偏移 -0.25rr,-0.30rr、半径 0.05rr；外圆半径 1.1rr）按比例烘进 64×64 圆内 */
+  function makeLampCoreSprite(hot, core, edge) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32 - 0.25 * 28.571, 32 - 0.30 * 28.571, 0.05 * 28.571, 32, 32, 1.1 * 28.571);
+    gr.addColorStop(0.00, rgba(hot, 1));
+    gr.addColorStop(0.50, rgba(core, 1));
+    gr.addColorStop(1.00, rgba(edge, 0.92));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(32, 32, 32, 0, TAU);
+    g.clip();
+    g.fillRect(0, 0, 64, 64);
+    return c;
+  }
+
+  /** 线性衰减的柔光精灵：替代每帧新建的两档径向渐变（木屋窗光等） */
+  function makeSoftGlowSprite(rgb) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    gr.addColorStop(0.00, rgba(rgb, 1));
+    gr.addColorStop(1.00, rgba(rgb, 0));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 96, 96);
+    return c;
+  }
+
   function makeSnowSprite() {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
@@ -1873,6 +1920,12 @@
     sprites = {
       glowWarm: makeGlowSprite(WARM.glow),
       glowCool: makeGlowSprite(COOL.glow),
+      haloWarm: makeLampHaloSprite(WARM.glow),
+      haloCool: makeLampHaloSprite(COOL.glow),
+      coreWarm: makeLampCoreSprite(WARM.lampHot, WARM.lampCore, mixRgb(WARM.lampCore, WARM.glow, 0.55)),
+      coreCool: makeLampCoreSprite(COOL.lampHot, COOL.lampCore, mixRgb(COOL.lampCore, COOL.glow, 0.55)),
+      softWarm: makeSoftGlowSprite(WARM.glow),
+      softCool: makeSoftGlowSprite(COOL.glow),
       snow: makeSnowSprite(),
       grainGrey: makeGrainGrey(),
       grainSpecks: makeGrainSpecks()
@@ -2193,7 +2246,7 @@
     g.globalAlpha = 1;
     g.restore();
 
-    // 树灯：暖色光晕 + 小灯芯，各自缓慢呼吸（数量不多，逐盏画渐变更有通透的暖光）
+    // 树灯：暖色光晕 + 小灯芯，各自缓慢呼吸（光晕/灯芯用预渲染精灵，每帧只贴图，不在热循环里新建径向渐变）
     g.save();
     g.globalCompositeOperation = 'lighter';
     for (const l of info.lamps) {
@@ -2202,30 +2255,21 @@
       const k = wave * wave;
       const a = 0.30 + 0.70 * k;
       const R = l.r * l.halo * (0.84 + 0.22 * k);
-      const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
-      gr.addColorStop(0.00, rgba(pal.glow, 0.70 * a));
-      gr.addColorStop(0.20, rgba(pal.glow, 0.34 * a));
-      gr.addColorStop(0.52, rgba(pal.glow, 0.095 * a));
-      gr.addColorStop(1.00, rgba(pal.glow, 0));
-      g.fillStyle = gr;
-      g.beginPath();
-      g.arc(l.x, l.y, R, 0, TAU);
-      g.fill();
+      const alpha = 0.70 * a;
+      if (wMix > 0.004) { g.globalAlpha = Math.min(1, alpha * wMix); g.drawImage(sprites.haloWarm, l.x - R, l.y - R, R * 2, R * 2); }
+      if (cMix > 0.004) { g.globalAlpha = Math.min(1, alpha * cMix); g.drawImage(sprites.haloCool, l.x - R, l.y - R, R * 2, R * 2); }
     }
+    g.globalAlpha = 1;
     g.restore();
     for (const l of info.lamps) {
       const wave = 0.5 + 0.5 * Math.sin(t * l.speed * 2.15 + l.phase);
       const k = wave * wave;
-      const rr = l.r * (0.80 + 0.28 * k);
-      const gr = g.createRadialGradient(l.x - rr * 0.25, l.y - rr * 0.30, rr * 0.05, l.x, l.y, rr * 1.1);
-      gr.addColorStop(0.00, rgba(pal.lampHot, 1));
-      gr.addColorStop(0.50, rgba(pal.lampCore, 1));
-      gr.addColorStop(1.00, rgba(mixRgb(pal.lampCore, pal.glow, 0.55), 0.92));
-      g.fillStyle = gr;
-      g.beginPath();
-      g.arc(l.x, l.y, rr * 1.12, 0, TAU);
-      g.fill();
+      const R = l.r * (0.80 + 0.28 * k) * 1.12;
+      // 暖色灯芯不透明打底，再按主题比例叠冰蓝灯芯，等价于两套配色的线性插值
+      if (wMix > 0.004) { g.globalAlpha = 1; g.drawImage(sprites.coreWarm, l.x - R, l.y - R, R * 2, R * 2); }
+      if (cMix > 0.004) { g.globalAlpha = cMix; g.drawImage(sprites.coreCool, l.x - R, l.y - R, R * 2, R * 2); }
     }
+    g.globalAlpha = 1;
 
     // ---- 大彩球：按每颗球自己的颜色发光（红→暖红、金→琥珀、青→青蓝、珍珠→月白、玫瑰→粉），各自错开明灭
     g.save();
@@ -3162,10 +3206,15 @@
     const c = layout.cottage;
     if (!c) return;
     const breath = state.reduced ? .86 : .86 + .14 * Math.sin(t * .82 + 1.6);
+    const wMix = 1 - state.mix, cMix = state.mix;
     g.save();
     g.globalCompositeOperation = 'screen';
     for (const w of c.windows) {
-      glowEllipse(g, w.x + w.w * .5, w.y + w.h * .52, w.w * 2.55, w.h * 2.25, rgba(pal.glow, .24 * breath), rgba(pal.glow, 0));
+      const gx = w.x + w.w * .5, gy = w.y + w.h * .52, rx = w.w * 2.55, ry = w.h * 2.25;
+      const ga = .24 * breath;
+      if (wMix > .004) { g.globalAlpha = Math.min(1, ga * wMix); g.drawImage(sprites.softWarm, gx - rx, gy - ry, rx * 2, ry * 2); }
+      if (cMix > .004) { g.globalAlpha = Math.min(1, ga * cMix); g.drawImage(sprites.softCool, gx - rx, gy - ry, rx * 2, ry * 2); }
+      g.globalAlpha = 1;
       g.fillStyle = rgba(pal.lampCore, .085 * breath);
       roundRectPath(g, w.x, w.y, w.w, w.h, w.w * .08);
       g.fill();
@@ -3637,6 +3686,7 @@
     if (state.reduced) {
       stopLoop();
       settleShake();          // 摇雪到一半切到「减少动态效果」时，不把倾斜与雪粒定格在静止帧里
+      state.meteor = null;    // 正在飞的流星也不定格在静止帧里
       state.motor = 0;
       state.mix = state.targetMix;
       drawAurora(state.t, makePalette(state.mix));
@@ -3666,20 +3716,23 @@
     }, 110);
   });
 
-  // ---------- 音乐：We Wish You A Merry Christmas（C 大调 3/4，100 BPM，三遍 A 段交叠循环） ----------
+  // ---------- 音乐：两首曲目 × 两种音色（钢琴 / 第一版八音盒）；曲谱照旧，只切音色壳 ----------
   const musicBtn = document.getElementById('musicBtn');
 
   /**
-   * 前瞻调度钢琴引擎：两份曲目只提供各自的「曲谱 + 音色」，其余（AudioContext、混响、风声、
+   * 前瞻调度音乐引擎：两份曲目只提供各自的「曲谱 + 音色」，其余（AudioContext、混响、风声、
    * 启停淡入淡出、visibilitychange、前瞻调度循环）在这里统一实现。
    * opt = { events, totalSec, piano(env, f, time, durSec, vel), masterGain, windGain,
    *         impulse: [seconds, decay], wet, nodeCap, nodeKeep }
    */
   function createMusicEngine(opt) {
-    let ac = null, master = null, wetBus = null, dry = null, playing = false, schedTimer = null, windStarted = false, nodes = [], noiseBuf = null;
+    let ac = null, master = null, wetBus = null, dry = null, echoIn = null, playing = false, schedTimer = null, windStarted = false, nodes = [], noiseBuf = null;
+    let windGainNode = null, windFilter = null;
     let evIdx = 0, songStart = 0;
     const LOOKAHEAD = 0.28, TICK = 40;
     let env = null;
+    let timbre = 'piano';
+    const targetGain = () => timbre === 'box' ? (opt.boxMasterGain ?? opt.masterGain) : opt.masterGain;
 
     function makeImpulse(seconds, decay) {
       const rate = ac.sampleRate, len = Math.floor(rate * seconds), buf = ac.createBuffer(2, len, rate);
@@ -3702,23 +3755,34 @@
       const wet = ac.createGain(); wet.gain.value = opt.wet;
       rev.connect(wet); wet.connect(master);
       wetBus = rev;
+      // 第一版八音盒的回声网络：0.32s 延迟、0.32 反馈、2200Hz 低通；只有八音盒音色往这里送
+      echoIn = ac.createGain();
+      const echoDelay = ac.createDelay(1.0); echoDelay.delayTime.value = 0.32;
+      const echoFb = ac.createGain(); echoFb.gain.value = 0.32;
+      const echoLp = ac.createBiquadFilter(); echoLp.type = 'lowpass'; echoLp.frequency.value = 2200;
+      echoIn.connect(echoDelay); echoDelay.connect(echoLp); echoLp.connect(echoFb); echoFb.connect(echoDelay); echoLp.connect(master);
       const nlen = Math.floor(ac.sampleRate * 1.0);
       noiseBuf = ac.createBuffer(1, nlen, ac.sampleRate);
       const nd = noiseBuf.getChannelData(0);
       for (let i = 0; i < nlen; i++) nd[i] = Math.random() * 2 - 1;
-      env = { ac, dry, wetBus, noiseBuf, add(o) { nodes.push(o); } };
+      env = { ac, dry, wetBus, echoIn, noiseBuf, add(o) { nodes.push(o); } };
     }
 
     // 前瞻调度：每 40ms 只看未来 0.28 秒内的事件
     function tick() {
       if (!playing || !ac) return;
       const now = ac.currentTime;
+      // 页面挂起/被节流后恢复：先把落后超过 0.35 秒的过期音符跳过，避免一次性补发造成爆音
+      while (evIdx < opt.events.length && songStart + opt.events[evIdx].t < now - 0.35) evIdx++;
       while (evIdx < opt.events.length && songStart + opt.events[evIdx].t < now + LOOKAHEAD) {
         const e = opt.events[evIdx++];
-        opt.piano(env, e.f, songStart + e.t, e.d, e.v);
+        const voice = timbre === 'box' ? opt.musicBox : opt.piano;
+        voice(env, e.f, songStart + e.t, e.d, e.v);
       }
       if (evIdx >= opt.events.length && now + LOOKAHEAD >= songStart + opt.totalSec) {
-        songStart += opt.totalSec;
+        // 一次把循环起点追到当前时间所在的这一遍，而不是每次只推一轮
+        if (opt.totalSec > 0) while (songStart + opt.totalSec <= now + LOOKAHEAD) songStart += opt.totalSec;
+        else songStart = now + LOOKAHEAD;
         evIdx = 0;
       }
       if (nodes.length > opt.nodeCap) nodes = nodes.slice(-opt.nodeKeep);
@@ -3729,8 +3793,10 @@
       const len = ac.sampleRate * 2, buffer = ac.createBuffer(1, len, ac.sampleRate), data = buffer.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
       const src = ac.createBufferSource(); src.buffer = buffer; src.loop = true;
-      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.6;
-      const gg = ac.createGain(); gg.gain.value = opt.windGain;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.6;
+      f.frequency.value = timbre === 'box' ? 420 : 520;
+      const gg = ac.createGain(); gg.gain.value = timbre === 'box' ? (opt.boxWindGain ?? opt.windGain) : opt.windGain;
+      windGainNode = gg; windFilter = f;
       const lfo = ac.createOscillator(); lfo.frequency.value = 0.08;
       const lg = ac.createGain(); lg.gain.value = 160; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
       src.connect(f); f.connect(gg); gg.connect(master); src.start();
@@ -3767,7 +3833,7 @@
         playing = true;
         master.gain.cancelScheduledValues(ac.currentTime);
         master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), ac.currentTime);
-        master.gain.linearRampToValueAtTime(opt.masterGain, ac.currentTime + 0.4);
+        master.gain.linearRampToValueAtTime(targetGain(), ac.currentTime + 0.4);
         startWind();
         songStart = ac.currentTime + 0.3;
         evIdx = 0;
@@ -3782,15 +3848,48 @@
         const releaseAt = ac.currentTime + 0.18;
         for (const o of nodes) { try { o.stop(releaseAt); } catch (e) {} }
         nodes = [];
-        setTimeout(() => { if (!playing && ac) { try { ac.suspend(); } catch (e) {} } }, 300);
+        setTimeout(() => { if (!playing && ac) { try { Promise.resolve(ac.suspend()).catch(() => {}); } catch (e) {} } }, 300);
       }
     }
     document.addEventListener('visibilitychange', () => {
       if (!ac) return;
-      if (document.hidden) { if (playing) { try { ac.suspend(); } catch (e) {} } }
-      else if (playing) { try { ac.resume(); } catch (e) {} }
+      if (document.hidden) { if (playing) { try { Promise.resolve(ac.suspend()).catch(() => {}); } catch (e) {} } }
+      else if (playing) { try { Promise.resolve(ac.resume()).catch(() => {}); } catch (e) {} }
     });
-    return { toggle, isPlaying: () => playing };
+    function setTimbre(next) {
+      timbre = next === 'box' ? 'box' : 'piano';
+      if (!ac) return;
+      const now = ac.currentTime;
+      if (playing && master) {
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+        master.gain.linearRampToValueAtTime(targetGain(), now + 0.12);
+      }
+      if (windGainNode) windGainNode.gain.setTargetAtTime(timbre === 'box' ? (opt.boxWindGain ?? opt.windGain) : opt.windGain, now, 0.05);
+      if (windFilter) windFilter.frequency.setTargetAtTime(timbre === 'box' ? 420 : 520, now, 0.05);
+    }
+    return { toggle, isPlaying: () => playing, setTimbre };
+  }
+
+  /** 第一版圣诞树的八音盒音色：基频正弦 + 八度三角波 + 十二度正弦；0.32s 反馈延迟，带回一点风。 */
+  function musicBoxNote(env, f, time, durSec, vel) {
+    const ac = env.ac;
+    if (!f) return;
+    const dur = Math.max(0.18, durSec);
+    const end = time + Math.max(0.55, dur * 1.6) + 0.5;
+    const peak = 0.32 * (0.30 + 0.70 * vel);
+    const g1 = ac.createGain();
+    g1.gain.setValueAtTime(0.0001, time);
+    g1.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), time + 0.015);
+    g1.gain.exponentialRampToValueAtTime(0.0001, end);
+    for (const [mult, type, vol] of [[1, 'sine', 1], [2, 'triangle', 0.12], [3, 'sine', 0.05]]) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.value = f * mult;
+      const gg = ac.createGain(); gg.gain.value = vol;
+      o.connect(gg); gg.connect(g1);
+      o.start(time); o.stop(end + 0.1); env.add(o);
+    }
+    g1.connect(env.dry);
+    const echo = ac.createGain(); echo.gain.value = 0.35; g1.connect(echo); echo.connect(env.echoIn);
   }
 
   const MusicNew = (() => {
@@ -3900,8 +3999,8 @@
       }
     }
     return createMusicEngine({
-      events: EVENTS, totalSec: TOTAL_SEC, piano: pianoNote,
-      masterGain: 0.75, windGain: 0.004,
+      events: EVENTS, totalSec: TOTAL_SEC, piano: pianoNote, musicBox: musicBoxNote,
+      masterGain: 0.75, boxMasterGain: 0.9, windGain: 0.004, boxWindGain: 0.035,
       impulse: [2.0, 2.4], wet: 0.20,
       nodeCap: 4000, nodeKeep: 1500
     });
@@ -4003,22 +4102,24 @@
       }
     }
     return createMusicEngine({
-      events: EVENTS, totalSec: TOTAL_SEC, piano: pianoNote,
-      masterGain: 0.85, windGain: 0.008,
+      events: EVENTS, totalSec: TOTAL_SEC, piano: pianoNote, musicBox: musicBoxNote,
+      masterGain: 0.85, boxMasterGain: 0.9, windGain: 0.008, boxWindGain: 0.030,
       impulse: [1.8, 2.5], wet: 0.22,
       nodeCap: 1800, nodeKeep: 800
     });
   })();
 
   const musicTracks = [MusicNew, MusicOld];
-  let activeTrack = 0, musicOn = false, musicBusy = false;
+  let activeTrack = 0, activeTimbre = 'piano', musicOn = false, musicBusy = false;
   const trackBtn = document.getElementById('trackBtn');
+  const timbreBtn = document.getElementById('timbreBtn');
   /** 画布的无障碍描述与当前灯色、音乐开关、曲目保持一致 */
   function updateSceneA11y() {
     const mood = state.theme === 'ice' ? '冰蓝' : '暖金';
-    const music = musicOn ? '背景音乐已开启，正在播放曲目' + (activeTrack + 1) : '背景音乐已关闭';
+    const timbreName = activeTimbre === 'box' ? '八音盒' : '钢琴';
+    const music = (musicOn ? '背景音乐已开启，正在播放曲目' + (activeTrack + 1) : '背景音乐已关闭') + '，当前音色为' + timbreName;
     canvas.setAttribute('aria-label',
-      '圣诞水晶球音乐盒：深蓝冬夜中，一座圆形玻璃水晶球稳稳嵌在深色木质底座的香槟金属托环里，球体落在底座台面之上，底座正面镌刻「圣诞水晶球音乐盒」，下方嵌着暖金、冰蓝、音乐、曲目四枚珐琅按键，右侧带一枚上弦钥匙，台面上的嵌珠环随音乐缓慢旋转。球内是一座袖珍雪景：挂满暖灯、彩球与薄雪的圣诞树立在雪原上，树脚下放着三只系着丝带的礼物，远处有微亮的小木屋、雪林、群山与明月，极光在玻璃穹顶下流动，雪花在球内缓缓飘落旋转。玻璃带有柔和的弧面高光与折射色带。当前为' + mood + '主题，' + music + '。使用底座上的按键切换暖金与冰蓝灯色，控制音乐开关与曲目切换。轻点球体可以摇起球里的雪。');
+      '圣诞水晶球音乐盒：深蓝冬夜中，一座圆形玻璃水晶球稳稳嵌在深色木质底座的香槟金属托环里，球体落在底座台面之上，底座正面镌刻「圣诞水晶球音乐盒」，下方嵌着暖金、冰蓝、音乐、曲目、音色五枚珐琅按键，右侧带一枚上弦钥匙，台面上的嵌珠环随音乐缓慢旋转。球内是一座袖珍雪景：挂满暖灯、彩球与薄雪的圣诞树立在雪原上，树脚下放着三只系着丝带的礼物，远处有微亮的小木屋、雪林、群山与明月，极光在玻璃穹顶下流动，雪花在球内缓缓飘落旋转。玻璃带有柔和的弧面高光与折射色带。当前为' + mood + '主题，' + music + '。使用底座上的按键切换暖金与冰蓝灯色，控制音乐开关、曲目切换与音色切换。轻点球体可以摇起球里的雪。');
   }
   function updateMusicUI() {
     musicCap.textContent = musicOn ? '音乐 开' : '音乐 关';
@@ -4026,6 +4127,9 @@
     musicBtn.setAttribute('aria-label', '背景音乐开关');
     trackCap.textContent = '曲目 ' + (activeTrack === 0 ? '1' : '2');
     trackBtn.setAttribute('aria-label', '切换曲目，当前为曲目 ' + (activeTrack + 1));
+    timbreCap.textContent = activeTimbre === 'box' ? '八音盒' : '钢琴';
+    timbreBtn.setAttribute('aria-label', '切换音色，当前为' + (activeTimbre === 'box' ? '八音盒' : '钢琴'));
+    timbreBtn.title = '切换音色：' + (activeTimbre === 'box' ? '钢琴' : '八音盒');
     state.musicPlaying = musicOn;
     updateSceneA11y();
   }
@@ -4084,6 +4188,12 @@
         updateMusicUI();
       }
     } finally { musicBusy = false; }
+  });
+  timbreBtn.addEventListener('click', () => {
+    if (musicBusy) return;
+    activeTimbre = activeTimbre === 'piano' ? 'box' : 'piano';
+    for (const eng of musicTracks) eng.setTimbre(activeTimbre);
+    updateMusicUI();
   });
   updateMusicUI();
 
