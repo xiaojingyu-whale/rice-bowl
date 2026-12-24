@@ -342,7 +342,10 @@
   // 献词收件人：改这里的 RECIPIENT，或在地址后面加 ?to=名字（中文会自动解码），留空显示「你」
   const RECIPIENT = '阿榫';
   let recipient = '';
-  try { recipient = (new URLSearchParams(location.search).get('to') || RECIPIENT).trim().slice(0, 20); } catch (err) {}
+  try {
+    const rawTo = (new URLSearchParams(location.search).get('to') || RECIPIENT).trim();
+    recipient = Array.from(rawTo).slice(0, 20).join('');   // 按码点截断，避免把 emoji 截成半个代理项
+  } catch (err) {}
   if (dedName) dedName.textContent = recipient || '你';
   if (dedication) dedication.title = recipient || '';
   let consoleMix = -1;
@@ -352,7 +355,8 @@
   let layout = null;             // 当前构图：W/H 为球内世界的局部尺寸，view 为球体在屏幕上的位置
   let layers = {
     backdrop: null, sky: null, skyComp: null, land: null, tree: null, aurora: null,
-    groundWarm: null, groundCool: null, baseWarm: null, baseCool: null, lipWarm: null, lipCool: null
+    groundWarm: null, groundCool: null, baseWarm: null, baseCool: null, lipWarm: null, lipCool: null,
+    shadeWarm: null, shadeCool: null
   };
   let sprites = null;            // 预渲染的小精灵：光晕、雪花、纸纹
 
@@ -524,7 +528,7 @@
     const cy = top + r;
     const S = r * 2.16;
     const ctrl = controlMetrics({ cx, cy, r });
-    const view = { W, H, cx, cy, r, landscape, top, bottom: cy + BASE_DEPTH * r + ctrl.h, headBottom: head.bottom };
+    const view = { W, H, cx, cy, r, bottom: cy + BASE_DEPTH * r + ctrl.h };
     const treeH = S * .47;
     const treeBase = S * .817;
     return {
@@ -592,7 +596,7 @@
       }
       g.globalAlpha = 1;
       if (state.twinkles.length < 11 && y < horizon * 0.62 && a > 0.5) {
-        state.twinkles.push({ x, y, r: r * 1.1, a, phase: R() * TAU, speed: 0.5 + R() * 0.9 });
+        state.twinkles.push({ x, y, r: r * 1.1, phase: R() * TAU, speed: 0.5 + R() * 0.9 });
       }
     }
 
@@ -860,10 +864,10 @@
     // 石烟囱 + 雪帽
     g.fillStyle = '#3b3850'; g.fillRect(cx + ww * 0.17, by - s * 0.68, s * 0.16, s * 0.36);
     const stoneCols = ['#4b4760', '#3a3750', '#55506b', '#403c57'];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       g.fillStyle = stoneCols[i % 4];
-      const rows = i < 4 ? 0 : 1;
-      const yy = by - s * 0.68 + rows * s * 0.095 + (i % 4) * 0.0;
+      const row = (i / 4) | 0;
+      const yy = by - s * 0.68 + row * s * 0.095;
       const xx = cx + ww * 0.17 + (i % 4) * s * 0.04;
       roundRectPath(g, xx, yy, s * 0.038, s * 0.085, s * 0.012); g.fill();
     }
@@ -965,7 +969,7 @@
     g.save(); g.globalCompositeOperation = 'screen';
     glowEllipse(g, cx - ww * 0.10, cy + s * 0.16, s * 1.25, s * 0.22, 'rgba(255,186,96,0.26)', 'rgba(255,186,96,0)');
     g.restore();
-    L.cottage = { windows, cx, cy, s, ww, wh, by };
+    L.cottage = { windows };
   }
 
   /** 雪丘：从顶缘曲线一路铺到画面底部，后画的雪丘自然盖住前一道的下半段 */
@@ -1121,7 +1125,7 @@
   }
 
   // ---------- 6. 静态图层：圣诞树、礼物 ----------
-  function paintTier(g, cx, yT, yB, wT, wB, R, depth, index) {
+  function paintTier(g, cx, yT, yB, wT, wB, R, depth) {
     const lift = yB - yT;
     const n = Math.round(6 + 4.4 * clamp(depth, 0, 1));
     const extL = 0.95 + R() * 0.08;
@@ -1707,7 +1711,7 @@
       const vB = Math.pow((i + 1) / N, 1.06);
       const vT = i === 0 ? 0.016 : Math.pow(i / N, 1.06) - 0.038;
       const yT = top + vT * h, yB = top + vB * h;
-      paintTier(g, cx, yT, yB, wAt(vT) * 1.04, wAt(vB), R, i / (N - 1), i);
+      paintTier(g, cx, yT, yB, wAt(vT) * 1.04, wAt(vB), R, i / (N - 1));
     }
 
     // ---- 树身彩球
@@ -1811,12 +1815,12 @@
 
     // ---- 雪地上的暖光斑（位置以树为基准）
     const poolDefs = [
-      [-0.24, 0.024, 0.32, 0.060, 0.36, 0.4], [0.05, 0.034, 0.40, 0.074, 0.42, 2.3],
-      [-0.02, 0.098, 0.58, 0.090, 0.28, 4.1], [0.29, 0.060, 0.24, 0.054, 0.34, 1.4],
-      [-0.46, 0.064, 0.22, 0.048, 0.28, 3.2], [0.46, 0.084, 0.26, 0.052, 0.26, 5.0]
+      [-0.24, 0.024, 0.32, 0.060, 0.36], [0.05, 0.034, 0.40, 0.074, 0.42],
+      [-0.02, 0.098, 0.58, 0.090, 0.28], [0.29, 0.060, 0.24, 0.054, 0.34],
+      [-0.46, 0.064, 0.22, 0.048, 0.28], [0.46, 0.084, 0.26, 0.052, 0.26]
     ];
-    for (const [ox, oy, rx, ry, a, ph] of poolDefs) {
-      info.pools.push({ x: cx + ox * h, y: base + oy * h, rx: rx * h, ry: ry * h, a, phase: ph });
+    for (const [ox, oy, rx, ry, a] of poolDefs) {
+      info.pools.push({ x: cx + ox * h, y: base + oy * h, rx: rx * h, ry: ry * h, a });
     }
     L.treeInfo = info;
     stampGrain(g, 'specks');
@@ -1916,7 +1920,28 @@
     return c;
   }
 
+  /** 彩球光晕 sprite：按彩球种类把径向渐变（c0 实色 → c1 透明）烘成 128px 小图 */
+  function makeOrnGlowSprite(c0, c1) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, rgba(c0, 1));
+    gr.addColorStop(1, rgba(c1, 0));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    return c;
+  }
+
   function buildSprites() {
+    const ornOut = {}, ornIn = {};
+    for (const k of Object.keys(ORNAMENT_SPECS)) {
+      const spec = ORNAMENT_SPECS[k];
+      const col = mixRgb(hexRgb(spec.main), hexRgb(spec.light), .38);
+      const hot = mixRgb(hexRgb(spec.light), [255, 255, 255], .52);
+      ornOut[k] = makeOrnGlowSprite(col, col);
+      ornIn[k] = makeOrnGlowSprite(hot, col);
+    }
     sprites = {
       glowWarm: makeGlowSprite(WARM.glow),
       glowCool: makeGlowSprite(COOL.glow),
@@ -1928,7 +1953,8 @@
       softCool: makeSoftGlowSprite(COOL.glow),
       snow: makeSnowSprite(),
       grainGrey: makeGrainGrey(),
-      grainSpecks: makeGrainSpecks()
+      grainSpecks: makeGrainSpecks(),
+      ornOut, ornIn
     };
   }
 
@@ -2048,6 +2074,8 @@
       g.fill();
     }
     stampGrain(g, 'overlay');
+    // 摆件落影是静态的（只随 view 变），直接烘进背景层，主循环不必每帧再画两个径向渐变
+    drawContactShadow(g, view);
   }
 
   /** 把天空与当前极光合成到缓存层，主循环每帧只贴一张图 */
@@ -2137,6 +2165,9 @@
     layers.baseCool = buildBaseLayer(makePalette(1));
     layers.lipWarm = buildLipLayer(makePalette(0));
     layers.lipCool = buildLipLayer(makePalette(1));
+    // 球内壁阴影/薄雾/弧光按主题烘成暖/冷两套，主循环每帧只贴图（画质与逐帧绘制等价）
+    layers.shadeWarm = makeShadeLayers(makePalette(0));
+    layers.shadeCool = makeShadeLayers(makePalette(1));
 
     // 树周少量缓慢漂浮的细闪（比原来更少、更小）
     const RD = rng(4242);
@@ -2276,20 +2307,26 @@
     g.globalCompositeOperation = 'lighter';
     for (let i = 0; i < info.ornaments.length; i++) {
       const o = info.ornaments[i];
-      if (!o.glow) {                                                      // 首次绘制时算一次：发光颜色只取决于球本身
+      if (!o.glow) {                                                      // 首次绘制时算一次：灯芯颜色只取决于球本身
         const spec = ORNAMENT_SPECS[o.kind] || ORNAMENT_SPECS.gold;
         o.glow = {
-          col: mixRgb(hexRgb(spec.main), hexRgb(spec.light), .38),        // 发光的颜色取自球本身
           hot: mixRgb(hexRgb(spec.light), [255, 255, 255], .52)           // 灯芯往白里提一点
         };
       }
-      const col = o.glow.col, hot = o.glow.hot;
+      const hot = o.glow.hot;
       const wave = 0.5 + 0.5 * Math.sin(t * (0.62 + (i % 5) * 0.10) + i * 1.71);
       const k = wave * wave * wave;
       if (k < 0.015) continue;
       const R = o.r * (1.70 + 0.70 * k);
-      glowEllipse(g, o.x, o.y, R, R, rgba(col, .30 * k), rgba(col, 0));
-      glowEllipse(g, o.x - o.r * .26, o.y - o.r * .30, o.r * (0.74 + .38 * k), o.r * (0.74 + .38 * k), rgba(hot, .44 * k), rgba(col, 0));
+      const spriteOut = sprites.ornOut[o.kind] || sprites.ornOut.gold;
+      const spriteIn = sprites.ornIn[o.kind] || sprites.ornIn.gold;
+      // 外圈柔光与球心受光改用预渲染 sprite（与原径向渐变同色同衰减，只把 alpha 乘 k）
+      g.globalAlpha = .30 * k;
+      g.drawImage(spriteOut, o.x - R, o.y - R, R * 2, R * 2);
+      const Rin = o.r * (0.74 + .38 * k);
+      g.globalAlpha = .44 * k;
+      g.drawImage(spriteIn, o.x - o.r * .26 - Rin, o.y - o.r * .30 - Rin, Rin * 2, Rin * 2);
+      g.globalAlpha = 1;
       // 球心被点亮的小亮核
       g.fillStyle = rgba(hot, .52 * k);
       g.beginPath(); g.arc(o.x - o.r * .30, o.y - o.r * .32, Math.max(.8, o.r * .15 * (0.55 + .45 * k)), 0, TAU); g.fill();
@@ -2479,8 +2516,8 @@
     g.restore();
   }
 
-  /** 球内壁的厚度、下缘折射光与薄雾（调用时仍在圆形裁切内） */
-  function drawInteriorShade(g, view, pal) {
+  /** 球内壁的静态底层：边缘渐暗与贴地薄雾（source-over，可整层烘焙） */
+  function drawInteriorShadeParts(g, view, pal) {
     const { cx, cy, r } = view;
     g.save();
     g.beginPath();
@@ -2501,7 +2538,16 @@
     const mistCol = mixRgb(pal.glassHi, [236, 244, 255], .45);
     glowEllipse(g, cx - r * .06, cy + r * .41, r * .63, r * .235, rgba(mistCol, .075), rgba(mistCol, 0));
     glowEllipse(g, cx + r * .24, cy + r * .29, r * .36, r * .13, rgba(mistCol, .040), rgba(mistCol, 0));
+    g.restore();
+  }
 
+  /** 球内壁的加色弧光（lighter，可整层烘焙后用 lighter 贴回） */
+  function drawInteriorShadeArcs(g, view, pal) {
+    const { cx, cy, r } = view;
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, r, 0, TAU);
+    g.clip();
     // 内沿的柔光：左上厚、右下薄，颜色随主题偏暖或偏冰
     g.globalCompositeOperation = 'lighter';
     drawArcLight(g, cx, cy, r - r * .030, 2.02, 3.10, r * .022, pal.glassHi, .14, 1.2, 26);
@@ -2511,6 +2557,25 @@
     drawArcLight(g, cx, cy, r - r * .062, .42, 1.12, r * .012, pal.glassHi, .25, 1.3, 22);
     drawArcLight(g, cx, cy, r - r * .018, .42, 1.12, r * .009, pal.glow, .15, 1.2, 22);
     g.restore();
+  }
+
+  /** 把球内壁的静态层按主题烘成暖/冷两套（source-over 底 + lighter 弧光），每帧只贴图 */
+  function makeShadeLayers(pal) {
+    const v = layout.view, r = v.r;
+    const m = { x: v.cx - r, y: v.cy - r, w: r * 2, h: r * 2 };
+    const mk = () => {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.ceil(m.w * renderDpr));
+      c.height = Math.max(1, Math.ceil(m.h * renderDpr));
+      const g = c.getContext('2d');
+      g.setTransform(c.width / m.w, 0, 0, c.height / m.h, 0, 0);
+      g.translate(-m.x, -m.y);
+      return { canvas: c, g };
+    };
+    const base = mk(), arcs = mk();
+    drawInteriorShadeParts(base.g, v, pal);
+    drawInteriorShadeArcs(arcs.g, v, pal);
+    return { canvas: base.canvas, arcs: arcs.canvas, m };
   }
 
   /** 玻璃球壳：外沿壁厚、弧面窗影、柔和高光、边缘反射与轻微折射 */
@@ -2620,7 +2685,7 @@
       r, cx, cy,
       yC: cy + r * .985, deckRx: r * 1.062, deckRy: r * .104,
       ringY: cy + r * .932, ringRx: r * .468, ringRy: r * .080, ringInRx: r * .366, ringInRy: r * .057,
-      ctrlX: ctrl.x, ctrlY: ctrl.y, ctrlW: ctrl.w, ctrlH: ctrl.h, ctrlGap: ctrl.gap,
+      ctrlX: ctrl.x, ctrlY: ctrl.y, ctrlW: ctrl.w, ctrlH: ctrl.h,
       yB, footY, footRx: r * 1.005, footRy: r * .052,
       plaqueY: cy + r * 1.190, plaqueW: r * .94, plaqueH: r * .146
     };
@@ -2730,7 +2795,6 @@
       g.fillText(chars[i], cursor, y);
       cursor += widths[i] + spacing;
     }
-    return total;
   }
 
   /** 底座后层按主题烘成两张缓存：座身、整块台面与托环都在玻璃球之前绘制 */
@@ -3406,7 +3470,6 @@
     // 画布底层：安静的冬夜背景、球外的呼吸辉光与落影
     g.drawImage(layers.backdrop.canvas, 0, 0, W, H);
     drawBackdropTint(g, v, pal, t);
-    drawContactShadow(g, v);
 
     // 底座、台面和整圈托环先落在球的后面；球体之后叠上去，才会读成“放在台上”
     g.save();
@@ -3452,7 +3515,30 @@
     drawSnow(g, t, pal);
     drawBurst(g);
     g.restore();
-    drawInteriorShade(g, v, pal);
+    // 球内壁：暖/冷两套烘焙层按主题比例混合（底图 source-over，弧光 lighter）
+    const shadeWarm = layers.shadeWarm, shadeCool = layers.shadeCool;
+    if (state.mix < .998) {
+      g.globalAlpha = 1 - state.mix;
+      g.drawImage(shadeWarm.canvas, shadeWarm.m.x, shadeWarm.m.y, shadeWarm.m.w, shadeWarm.m.h);
+    }
+    if (state.mix > .002) {
+      g.globalAlpha = state.mix;
+      g.drawImage(shadeCool.canvas, shadeCool.m.x, shadeCool.m.y, shadeCool.m.w, shadeCool.m.h);
+    }
+    g.globalAlpha = 1;
+    if (state.mix < .998) {
+      g.globalAlpha = 1 - state.mix;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(shadeWarm.arcs, shadeWarm.m.x, shadeWarm.m.y, shadeWarm.m.w, shadeWarm.m.h);
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (state.mix > .002) {
+      g.globalAlpha = state.mix;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(shadeCool.arcs, shadeCool.m.x, shadeCool.m.y, shadeCool.m.w, shadeCool.m.h);
+      g.globalCompositeOperation = 'source-over';
+    }
+    g.globalAlpha = 1;
     g.restore();
 
     // 球壳高光、边缘反射与薄雾在雪景之上；最后把托环的前半圈压在玻璃下沿
@@ -3541,6 +3627,8 @@
     for (const k in lay) {
       const c = lay[k] && lay[k].canvas;
       if (c) total += c.width * c.height;
+      const a = lay[k] && lay[k].arcs;
+      if (a) total += a.width * a.height;
     }
     return total;
   }
@@ -3726,13 +3814,23 @@
    *         impulse: [seconds, decay], wet, nodeCap, nodeKeep }
    */
   function createMusicEngine(opt) {
-    let ac = null, master = null, wetBus = null, dry = null, echoIn = null, playing = false, schedTimer = null, windStarted = false, nodes = [], noiseBuf = null;
+    let ac = null, master = null, wetBus = null, dry = null, echoIn = null, comp = null, playing = false, schedTimer = null, windStarted = false, nodes = [], noiseBuf = null;
     let windGainNode = null, windFilter = null;
     let evIdx = 0, songStart = 0;
-    const LOOKAHEAD = 0.28, TICK = 40;
+    const LOOKAHEAD = 0.32, TICK = 40;
     let env = null;
     let timbre = 'piano';
     const targetGain = () => timbre === 'box' ? (opt.boxMasterGain ?? opt.masterGain) : opt.masterGain;
+    /** 按阿榫的听感：钢琴轻压、留出旋律与伴奏之间的空隙；八音盒保持原来的律动 */
+    function applyCompression() {
+      if (!comp) return;
+      const piano = timbre === 'piano';
+      comp.threshold.value = piano ? -5 : -16;
+      comp.knee.value = piano ? 12 : 18;
+      comp.ratio.value = piano ? 1.7 : 3.5;
+      comp.attack.value = piano ? 0.02 : 0.01;
+      comp.release.value = piano ? 0.28 : 0.2;
+    }
 
     function makeImpulse(seconds, decay) {
       const rate = ac.sampleRate, len = Math.floor(rate * seconds), buf = ac.createBuffer(2, len, rate);
@@ -3747,20 +3845,31 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       ac = new AC();
       master = ac.createGain(); master.gain.value = 0;
-      const comp = ac.createDynamicsCompressor();
-      comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 3.5; comp.attack.value = 0.01; comp.release.value = 0.2;
+      comp = ac.createDynamicsCompressor();
       master.connect(comp); comp.connect(ac.destination);
+      applyCompression();
       dry = ac.createGain(); dry.gain.value = 0.95; dry.connect(master);
       const rev = ac.createConvolver(); rev.buffer = makeImpulse(opt.impulse[0], opt.impulse[1]);
       const wet = ac.createGain(); wet.gain.value = opt.wet;
       rev.connect(wet); wet.connect(master);
       wetBus = rev;
-      // 第一版八音盒的回声网络：0.32s 延迟、0.32 反馈、2200Hz 低通；只有八音盒音色往这里送
+      // 八音盒的立体声回声：左右各一条延迟线，时间略错开（0.30s / 0.38s）、左右错开摆；
+      // 180Hz 高通托住底，2600Hz 低通留住一点亮，反馈比第一版略小，别把声音加厚
       echoIn = ac.createGain();
-      const echoDelay = ac.createDelay(1.0); echoDelay.delayTime.value = 0.32;
-      const echoFb = ac.createGain(); echoFb.gain.value = 0.32;
-      const echoLp = ac.createBiquadFilter(); echoLp.type = 'lowpass'; echoLp.frequency.value = 2200;
-      echoIn.connect(echoDelay); echoDelay.connect(echoLp); echoLp.connect(echoFb); echoFb.connect(echoDelay); echoLp.connect(master);
+      const addEcho = (delaySec, pan, fb) => {
+        const delay = ac.createDelay(1.0); delay.delayTime.value = delaySec;
+        const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+        const fbGain = ac.createGain(); fbGain.gain.value = fb;
+        delay.connect(hp); hp.connect(lp); lp.connect(fbGain); fbGain.connect(delay);
+        if (ac.createStereoPanner) {
+          const panner = ac.createStereoPanner(); panner.pan.value = pan;
+          lp.connect(panner); panner.connect(master);
+        } else { lp.connect(master); }
+        echoIn.connect(delay);
+      };
+      addEcho(0.30, -0.55, 0.30);
+      addEcho(0.38, 0.55, 0.27);
       const nlen = Math.floor(ac.sampleRate * 1.0);
       noiseBuf = ac.createBuffer(1, nlen, ac.sampleRate);
       const nd = noiseBuf.getChannelData(0);
@@ -3768,7 +3877,7 @@
       env = { ac, dry, wetBus, echoIn, noiseBuf, add(o) { nodes.push(o); } };
     }
 
-    // 前瞻调度：每 40ms 只看未来 0.28 秒内的事件
+    // 前瞻调度：每 40ms 只看未来 0.32 秒内的事件
     function tick() {
       if (!playing || !ac) return;
       const now = ac.currentTime;
@@ -3859,6 +3968,7 @@
     function setTimbre(next) {
       timbre = next === 'box' ? 'box' : 'piano';
       if (!ac) return;
+      applyCompression();
       const now = ac.currentTime;
       if (playing && master) {
         master.gain.cancelScheduledValues(now);
@@ -3871,7 +3981,11 @@
     return { toggle, isPlaying: () => playing, setTimbre };
   }
 
-  /** 第一版圣诞树的八音盒音色：基频正弦 + 八度三角波 + 十二度正弦；0.32s 反馈延迟，带回一点风。 */
+  /**
+   * 八音盒音色（按阿榫的听感打磨）：第一版的基频正弦 + 八度三角波 + 十二度正弦是骨架，不添中低频；
+   * 只在每粒音头上轻点两粒很快衰减的高泛音（4 倍、6 倍）作高处的亮光。
+   * 干声仍居中；回声走左右错开的延迟线，别加厚。
+   */
   function musicBoxNote(env, f, time, durSec, vel) {
     const ac = env.ac;
     if (!f) return;
@@ -3889,7 +4003,20 @@
       o.start(time); o.stop(end + 0.1); env.add(o);
     }
     g1.connect(env.dry);
-    const echo = ac.createGain(); echo.gain.value = 0.35; g1.connect(echo); echo.connect(env.echoIn);
+    const echo = ac.createGain(); echo.gain.value = 0.33; g1.connect(echo); echo.connect(env.echoIn);
+    // 高处的亮光：4 倍（两个八度）与 6 倍（一八度加五度），起音 4ms、衰减很快，只轻轻点一下
+    for (const [mult, vol, tau] of [[4, 0.052, 0.34], [6, 0.026, 0.20]]) {
+      const hf = f * mult;
+      if (hf > ac.sampleRate * 0.42) continue;
+      const gs = ac.createGain();
+      gs.gain.setValueAtTime(0.0001, time);
+      gs.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * vol), time + 0.004);
+      gs.gain.exponentialRampToValueAtTime(0.0001, time + tau);
+      const os = ac.createOscillator(); os.type = 'sine'; os.frequency.value = hf;
+      os.connect(gs); gs.connect(env.dry);
+      const hiEcho = ac.createGain(); hiEcho.gain.value = 0.20; gs.connect(hiEcho); hiEcho.connect(env.echoIn);
+      os.start(time); os.stop(time + tau + 0.05); env.add(os);
+    }
   }
 
   const MusicNew = (() => {
@@ -3945,7 +4072,7 @@
       TOTAL_SEC = 77 * BEAT;
     })();
 
-    // 音频上下文、混响与噪声缓冲由 createMusicEngine 统一创建（本曲目：混响 2.0s、wet 0.20）
+    // 音频上下文、混响与噪声缓冲由 createMusicEngine 统一创建（本曲目：混响 1.7s、wet 0.15，钢琴收一点湿声）
 
     // 加法合成的钢琴：8 个略微走调的泛音（弦的刚性: f_n = n f sqrt(1+B n^2)），
     // 每个泛音有各自的衰减（高泛音短、低泛音长），力度越大越亮；再加琴槌的噪声。
@@ -3974,7 +4101,7 @@
         const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = fn;
         o.connect(gN); o.start(time); o.stop(end + 0.1); env.add(o);
         gN.connect(env.dry);
-        const send = ac.createGain(); send.gain.value = 0.45; gN.connect(send); send.connect(env.wetBus);
+        const send = ac.createGain(); send.gain.value = 0.30; gN.connect(send); send.connect(env.wetBus);
       }
       // 琴槌：一团带通噪声 + 一下很轻的低频“咚”
       if (env.noiseBuf) {
@@ -4001,8 +4128,8 @@
     return createMusicEngine({
       events: EVENTS, totalSec: TOTAL_SEC, piano: pianoNote, musicBox: musicBoxNote,
       masterGain: 0.75, boxMasterGain: 0.9, windGain: 0.004, boxWindGain: 0.035,
-      impulse: [2.0, 2.4], wet: 0.20,
-      nodeCap: 4000, nodeKeep: 1500
+      impulse: [1.7, 2.8], wet: 0.15,
+      nodeCap: 1500, nodeKeep: 500
     });
   })()
 
@@ -4066,7 +4193,7 @@
       TOTAL_SEC = c0 + 32 * BEAT;
     })();
 
-    // audio ctx / reverb / noise buffer: created by createMusicEngine (impulse 1.8s, wet 0.22)
+    // audio ctx / reverb / noise buffer: created by createMusicEngine (impulse 1.5s, wet 0.17，钢琴收一点湿声)
 
     // 钢琴单音：基频 + 略拉伸的泛音（2.002、3.006…），6ms 起音，指数衰减，时值到就收；加很轻的琴槌噪声。
     function pianoNote(env, f, time, durSec, vel) {
@@ -4089,7 +4216,7 @@
         o.start(time); o.stop(end + 0.12); env.add(o);
       }
       g1.connect(env.dry);
-      const send = ac.createGain(); send.gain.value = 0.45; g1.connect(send); send.connect(env.wetBus);
+      const send = ac.createGain(); send.gain.value = 0.30; g1.connect(send); send.connect(env.wetBus);
       if (env.noiseBuf && vel > 0.5) {
         const c = ac.createBufferSource(); c.buffer = env.noiseBuf;
         const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.8;
@@ -4104,27 +4231,27 @@
     return createMusicEngine({
       events: EVENTS, totalSec: TOTAL_SEC, piano: pianoNote, musicBox: musicBoxNote,
       masterGain: 0.85, boxMasterGain: 0.9, windGain: 0.008, boxWindGain: 0.030,
-      impulse: [1.8, 2.5], wet: 0.22,
-      nodeCap: 1800, nodeKeep: 800
+      impulse: [1.5, 2.8], wet: 0.17,
+      nodeCap: 900, nodeKeep: 300
     });
   })();
 
   const musicTracks = [MusicNew, MusicOld];
-  let activeTrack = 0, activeTimbre = 'piano', musicOn = false, musicBusy = false;
+  let activeTrack = 0, activeTimbre = 'piano', musicOn = false, musicBusy = false, musicError = false;
   const trackBtn = document.getElementById('trackBtn');
   const timbreBtn = document.getElementById('timbreBtn');
   /** 画布的无障碍描述与当前灯色、音乐开关、曲目保持一致 */
   function updateSceneA11y() {
     const mood = state.theme === 'ice' ? '冰蓝' : '暖金';
     const timbreName = activeTimbre === 'box' ? '八音盒' : '钢琴';
-    const music = (musicOn ? '背景音乐已开启，正在播放曲目' + (activeTrack + 1) : '背景音乐已关闭') + '，当前音色为' + timbreName;
+    const music = (musicOn ? '背景音乐已开启，正在播放曲目' + (activeTrack + 1) : (musicError ? '背景音乐启动失败，可点击音乐按钮重试' : '背景音乐已关闭')) + '，当前音色为' + timbreName;
     canvas.setAttribute('aria-label',
       '圣诞水晶球音乐盒：深蓝冬夜中，一座圆形玻璃水晶球稳稳嵌在深色木质底座的香槟金属托环里，球体落在底座台面之上，底座正面镌刻「圣诞水晶球音乐盒」，下方嵌着暖金、冰蓝、音乐、曲目、音色五枚珐琅按键，右侧带一枚上弦钥匙，台面上的嵌珠环随音乐缓慢旋转。球内是一座袖珍雪景：挂满暖灯、彩球与薄雪的圣诞树立在雪原上，树脚下放着三只系着丝带的礼物，远处有微亮的小木屋、雪林、群山与明月，极光在玻璃穹顶下流动，雪花在球内缓缓飘落旋转。玻璃带有柔和的弧面高光与折射色带。当前为' + mood + '主题，' + music + '。使用底座上的按键切换暖金与冰蓝灯色，控制音乐开关、曲目切换与音色切换。轻点球体可以摇起球里的雪。');
   }
   function updateMusicUI() {
-    musicCap.textContent = musicOn ? '音乐 开' : '音乐 关';
+    musicCap.textContent = musicError ? '出错' : (musicOn ? '音乐 开' : '音乐 关');
     musicBtn.setAttribute('aria-pressed', String(musicOn));
-    musicBtn.setAttribute('aria-label', '背景音乐开关');
+    musicBtn.setAttribute('aria-label', musicError ? '背景音乐开关，当前不可用，可重试' : '背景音乐开关');
     trackCap.textContent = '曲目 ' + (activeTrack === 0 ? '1' : '2');
     trackBtn.setAttribute('aria-label', '切换曲目，当前为曲目 ' + (activeTrack + 1));
     timbreCap.textContent = activeTimbre === 'box' ? '八音盒' : '钢琴';
@@ -4135,14 +4262,14 @@
   }
   /** 引擎没有真正播放时，不再显示「音乐 开」；保留可点击重试，并把真实关闭状态同步给画布描述 */
   function showMusicUnavailable() {
+    musicError = true;
     musicOn = false;
     updateMusicUI();
-    musicCap.textContent = '出错';
-    musicBtn.setAttribute('aria-label', '背景音乐开关，当前不可用，可重试');
   }
   musicBtn.addEventListener('click', async () => {
     if (musicBusy) return;
     musicBusy = true;
+    musicError = false;
     const wasOn = musicOn;
     try {
       await musicTracks[activeTrack].toggle();
@@ -4159,6 +4286,7 @@
   trackBtn.addEventListener('click', async () => {
     if (musicBusy) return;
     musicBusy = true;
+    musicError = false;
     const from = activeTrack;
     try {
       if (musicOn) {
